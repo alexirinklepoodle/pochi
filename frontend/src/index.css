@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand,
+      system-ui, -apple-system, sans-serif;
+  }
+}
+
+.pochi-dot-grid {
+  background-color: #fdf8f5;
+  background-image: radial-gradient(#e7d6cd 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
+}
