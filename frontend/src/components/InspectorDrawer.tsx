@@ -11,6 +11,7 @@ interface InspectorDrawerProps {
   onSearchColor: (hex: string) => void;
   onStartPickBlendB: () => void;
   onClearBlendB: () => void;
+  onResetBlend: () => void;
   onRunBlend: (params: { imageBId?: number; textB?: string; alpha: number }) => void;
 }
 
@@ -23,6 +24,7 @@ export function InspectorDrawer({
   onSearchColor,
   onStartPickBlendB,
   onClearBlendB,
+  onResetBlend,
   onRunBlend,
 }: InspectorDrawerProps) {
   const [blendMode, setBlendMode] = useState<"image" | "text">("text");
@@ -97,15 +99,31 @@ export function InspectorDrawer({
 
         {/* Vibe Blender */}
         <div className="space-y-3 rounded-2xl border border-[#f2e5de] bg-[#fdf8f5] p-3.5">
-          <div className="flex items-center gap-1.5 text-sm font-bold text-[#3a2e2b]">
-            <Blend className="h-4 w-4 text-[#ff7e9d]" />
-            Vibe Blender
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-sm font-bold text-[#3a2e2b]">
+              <Blend className="h-4 w-4 text-[#ff7e9d]" />
+              Vibe Blender
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setTextB("");
+                setAlpha(0.5);
+                onResetBlend();
+              }}
+              className="text-[11px] font-semibold text-[#8a756f] hover:text-[#ff5c8a]"
+            >
+              Reset
+            </button>
           </div>
 
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#f3e6df] p-1 text-xs font-semibold">
             <button
               type="button"
-              onClick={() => setBlendMode("text")}
+              onClick={() => {
+                setBlendMode("text");
+                onClearBlendB();
+              }}
               className={`rounded-lg py-1.5 transition ${
                 blendMode === "text" ? "bg-white text-[#3a2e2b] shadow-xs" : "text-[#7d6963]"
               }`}
@@ -166,9 +184,16 @@ export function InspectorDrawer({
           )}
 
           <div>
-            <div className="mb-1 flex justify-between text-[11px] font-semibold text-[#7d6963]">
-              <span>This image ({Math.round((1 - alpha) * 100)}%)</span>
-              <span>Blend ({Math.round(alpha * 100)}%)</span>
+            <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-[#7d6963]">
+              <span className="truncate text-[#d94d70]">
+                A: {pin.filename} ({Math.round((1 - alpha) * 100)}%)
+              </span>
+              <span className="truncate text-[#358eb0]">
+                {blendMode === "text"
+                  ? `"${textB.trim() || "Vibe word"}"`
+                  : `B: ${blendPinB ? blendPinB.filename : "2nd image"}`}{" "}
+                ({Math.round(alpha * 100)}%)
+              </span>
             </div>
             <input
               type="range"

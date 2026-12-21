@@ -379,7 +379,7 @@ export default function App() {
           ))}
         </div>
       )}
-      
+
       {/* Right-side inspector drawer */}
       {selectedPin && (
         <InspectorDrawer
@@ -395,6 +395,11 @@ export default function App() {
           onSearchColor={(hex) => void handleColorSearch(hex)}
           onStartPickBlendB={() => setPickingBlendB(true)}
           onClearBlendB={() => setBlendPinB(null)}
+          onResetBlend={() => {
+            setBlendPinB(null);
+            setPickingBlendB(false);
+            clearSearch();
+          }}
           onRunBlend={(params) => void handleBlendSearch(params)}
         />
       )}
