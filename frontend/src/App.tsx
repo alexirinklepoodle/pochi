@@ -26,6 +26,7 @@ export default function App() {
 
   const [activeLabel, setActiveLabel] = useState<string | null>(null);
   const [scoreMap, setScoreMap] = useState<Map<number, number> | null>(null);
+  const [topHits, setTopHits] = useState<SearchHit[]>([]);
 
   const [selectedPin, setSelectedPin] = useState<PinItem | null>(null);
   const [blendPinB, setBlendPinB] = useState<PinItem | null>(null);
@@ -57,15 +58,19 @@ export default function App() {
   }, [loadMap]);
 
   const applyHits = (label: string, hits: SearchHit[]) => {
+    const topCount = Math.max(1, Math.min(8, Math.ceil(pins.length * 0.35)));
+    const top = hits.slice(0, topCount);
     const next = new Map<number, number>();
-    for (const h of hits) {
+    for (const h of top) {
       next.set(h.pin.id, h.score);
     }
+    setTopHits(top);
     setScoreMap(next);
-    setActiveLabel(`${label} · ${hits.length} match${hits.length === 1 ? "" : "es"}`);
+    setActiveLabel(`${label} · top ${top.length}`);
   };
 
   const clearSearch = () => {
+    setTopHits([]);
     setScoreMap(null);
     setActiveLabel(null);
     setQuery("");
@@ -346,6 +351,35 @@ export default function App() {
         />
       )}
 
+      {/* Ranked Top Matches bar */}
+      {topHits.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 z-20 flex max-w-[calc(100vw-26rem)] -translate-x-1/2 items-center gap-2 overflow-x-auto rounded-2xl border border-[#ead9cf] bg-white/95 p-2 shadow-lg backdrop-blur-md">
+          <span className="px-1.5 text-[11px] font-bold tracking-wide text-[#8a756f] uppercase">
+            Top Matches
+          </span>
+          {topHits.map((hit, idx) => (
+            <button
+              key={hit.pin.id}
+              type="button"
+              onClick={() => handleSelectPin(hit.pin)}
+              className="group relative flex shrink-0 items-center gap-2 rounded-xl border border-[#f2e5de] bg-[#fdf8f5] p-1 pr-2.5 transition hover:border-[#ff7e9d]"
+            >
+              <img
+                src={hit.pin.thumb_url}
+                alt={hit.pin.filename}
+                className="h-10 w-10 rounded-lg object-cover"
+              />
+              <div className="text-left">
+                <div className="text-[11px] font-bold text-[#3a2e2b]">#{idx + 1}</div>
+                <div className="text-[11px] font-semibold text-[#ff5c8a]">
+                  {Math.round(hit.score * 100)}%
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+      
       {/* Right-side inspector drawer */}
       {selectedPin && (
         <InspectorDrawer

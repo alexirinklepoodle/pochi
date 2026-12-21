@@ -45,15 +45,38 @@ export function VibeCanvas({
     const spanX = maxX - minX || 1;
     const spanY = maxY - minY || 1;
 
-    const map = new Map<number, { px: number; py: number }>();
-    for (const pin of pins) {
+        const pts = pins.map((pin) => {
       const nx = pins.length === 1 ? 0.5 : (pin.x - minX) / spanX;
       const ny = pins.length === 1 ? 0.5 : (pin.y - minY) / spanY;
-      map.set(pin.id, {
+      return {
+        id: pin.id,
         px: PAD + nx * (WORLD_W - PAD * 2),
         py: PAD + ny * (WORLD_H - PAD * 2),
-      });
+      };
+    });
+
+    const minDist = 165;
+    for (let iter = 0; iter < 25; iter++) {
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const dx = pts[j].px - pts[i].px;
+          const dy = pts[j].py - pts[i].py;
+          const dist = Math.hypot(dx, dy) || 0.01;
+          if (dist < minDist) {
+            const push = (minDist - dist) * 0.5;
+            const ux = dx / dist;
+            const uy = dy / dist;
+            pts[i].px -= ux * push;
+            pts[i].py -= uy * push;
+            pts[j].px += ux * push;
+            pts[j].py += uy * push;
+          }
+        }
+      }
     }
+
+    const map = new Map<number, { px: number; py: number }>();
+    for (const p of pts) map.set(p.id, { px: p.px, py: p.py });
     return map;
   }, [pins]);
 
