@@ -6,6 +6,8 @@ Pochi is a free, open-source, local-first visual vibe explorer. Point it at any 
 
 ## Features
 
+![Pochi demo](docs/pochi-demo.gif)
+
 - Indexes an existing local folder in place and caches results by SHA-256, so re-indexing skips unchanged images.
 - Embeds images and text with [SigLIP](https://huggingface.co/google/siglip-base-patch16-224) and searches them with FAISS.
 - Projects images onto a 2D vibe map with UMAP, falling back to PCA for small folders.
