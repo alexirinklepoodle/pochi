@@ -1,0 +1,20 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ${POCHI_IMAGES_DIR:-./sample_images}:/images:ro
+      - pochi_cache:/data/.pochi
+      - hf_cache:/root/.cache/huggingface
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pochi_cache:
+  hf_cache:
