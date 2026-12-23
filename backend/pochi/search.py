@@ -151,12 +151,17 @@ class PochiEngine:
         image_b_id: int | None = None,
         text_b: str | None = None,
         k: int = 20,
+        extras: list[dict[str, int | str | None]] | None = None,
     ) -> list[SearchResult]:
-        """Blend vector A with vector B (another pin or a text modifier) at weight `alpha`."""
+        """Blend image A with one or more images and/or vibe words.
+
+        With no `extras`, keep the original two-input blend: exactly one of
+        `image_b_id` or `text_b`, mixed with A by `alpha`.
+        With `extras`, each item is one image or one vibe word. The extras are
+        averaged equally, and `alpha` mixes that average with A.
+        """
         if not 0.0 <= alpha <= 1.0:
             raise ValueError("alpha must be between 0.0 and 1.0")
-        if (image_b_id is None) == (not text_b or not text_b.strip()):
-            raise ValueError("Provide exactly one of image_b_id or text_b")
 
         rec_a = self.store.get_image_by_id(image_a_id)
         if rec_a is None:
@@ -167,14 +172,38 @@ class PochiEngine:
             return []
 
         vec_a = index.reconstruct(rec_a.faiss_idx).astype(np.float32)
-        if image_b_id is not None:
-            rec_b = self.store.get_image_by_id(image_b_id)
-            if rec_b is None:
-                raise KeyError(f"Image not found: {image_b_id}")
-            vec_b = index.reconstruct(rec_b.faiss_idx).astype(np.float32)
+
+        if extras:
+            if image_b_id is not None or (text_b and text_b.strip()):
+                raise ValueError("Provide extras, or image_b_id / text_b, not both")
+            extra_vecs: list[np.ndarray] = []
+            for item in extras:
+                image_id = item.get("image_id")
+                text = item.get("text")
+                has_image = image_id is not None
+                has_text = isinstance(text, str) and bool(text.strip())
+                if has_image == has_text:
+                    raise ValueError("Each extra must be exactly one image or one vibe word")
+                if has_image:
+                    rec = self.store.get_image_by_id(int(image_id))
+                    if rec is None:
+                        raise KeyError(f"Image not found: {image_id}")
+                    extra_vecs.append(index.reconstruct(rec.faiss_idx).astype(np.float32))
+                else:
+                    assert isinstance(text, str)
+                    extra_vecs.append(self.embedder.embed_text([text.strip()])[0])
+            vec_b = np.mean(np.vstack(extra_vecs), axis=0).astype(np.float32)
         else:
-            assert text_b is not None
-            vec_b = self.embedder.embed_text([text_b.strip()])[0]
+            if (image_b_id is None) == (not text_b or not text_b.strip()):
+                raise ValueError("Provide exactly one of image_b_id or text_b")
+            if image_b_id is not None:
+                rec_b = self.store.get_image_by_id(image_b_id)
+                if rec_b is None:
+                    raise KeyError(f"Image not found: {image_b_id}")
+                vec_b = index.reconstruct(rec_b.faiss_idx).astype(np.float32)
+            else:
+                assert text_b is not None
+                vec_b = self.embedder.embed_text([text_b.strip()])[0]
 
         blended = l2_normalize((1.0 - alpha) * vec_a + alpha * vec_b)[0]
         return self._query_vector(blended, k=k)

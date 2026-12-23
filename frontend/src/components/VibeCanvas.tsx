@@ -6,7 +6,7 @@ interface VibeCanvasProps {
   pins: PinItem[];
   scoreMap: Map<number, number> | null;
   selectedPinId: number | null;
-  blendPinBId: number | null;
+  blendPinBIds: number[];
   pickingBlendB: boolean;
   onSelectPin: (pin: PinItem) => void;
 }
@@ -19,7 +19,7 @@ export function VibeCanvas({
   pins,
   scoreMap,
   selectedPinId,
-  blendPinBId,
+  blendPinBIds,
   pickingBlendB,
   onSelectPin,
 }: VibeCanvasProps) {
@@ -176,7 +176,7 @@ export function VibeCanvas({
     >
       {pickingBlendB && (
         <div className="pointer-events-none absolute top-24 left-1/2 z-30 -translate-x-1/2 rounded-full bg-[#ff7e9d] px-4 py-1.5 text-sm font-semibold text-white shadow-md">
-          Click a second image on the map to blend vibes
+          Click an image on the map to add it to the blend
         </div>
       )}
 
@@ -195,7 +195,8 @@ export function VibeCanvas({
           const score = scoreMap?.get(pin.id);
           const isMatch = scoreMap === null || score !== undefined;
           const isSelected = pin.id === selectedPinId;
-          const isBlendB = pin.id === blendPinBId;
+          const blendIndex = blendPinBIds.indexOf(pin.id);
+          const isBlendB = blendIndex !== -1;
 
           return (
             <button
@@ -237,9 +238,9 @@ export function VibeCanvas({
                     A
                   </span>
                 )}
-                {isBlendB && (
+                {isBlendB && !isSelected && (
                   <span className="absolute top-1.5 left-1.5 rounded-full bg-[#53b3d6] px-2 py-0.5 text-[10px] font-bold text-white">
-                    B
+                    +{blendIndex + 1}
                   </span>
                 )}
               </div>

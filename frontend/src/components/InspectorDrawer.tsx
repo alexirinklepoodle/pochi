@@ -1,38 +1,56 @@
-import { Blend, Sparkles, X } from "lucide-react";
+import { Blend, Plus, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import type { PinItem } from "../api";
 
 interface InspectorDrawerProps {
   pin: PinItem;
-  blendPinB: PinItem | null;
+  blendPins: PinItem[];
   pickingBlendB: boolean;
   onClose: () => void;
   onSearchSimilar: (pin: PinItem) => void;
   onSearchColor: (hex: string) => void;
   onStartPickBlendB: () => void;
-  onClearBlendB: () => void;
+  onRemoveBlendPin: (id: number) => void;
   onResetBlend: () => void;
-  onRunBlend: (params: { imageBId?: number; textB?: string; alpha: number }) => void;
+  onRunBlend: (params: {
+    extras: { imageId?: number; text?: string; label: string }[];
+    alpha: number;
+  }) => void;
 }
 
 export function InspectorDrawer({
   pin,
-  blendPinB,
+  blendPins,
   pickingBlendB,
   onClose,
   onSearchSimilar,
   onSearchColor,
   onStartPickBlendB,
-  onClearBlendB,
+  onRemoveBlendPin,
   onResetBlend,
   onRunBlend,
 }: InspectorDrawerProps) {
-  const [blendMode, setBlendMode] = useState<"image" | "text">("text");
-  const [textB, setTextB] = useState("");
+  const [blendWords, setBlendWords] = useState<string[]>([]);
+  const [wordDraft, setWordDraft] = useState("");
   const [alpha, setAlpha] = useState(0.5);
 
-  const canBlend =
-    blendMode === "image" ? blendPinB !== null : textB.trim().length > 0;
+  const draft = wordDraft.trim();
+  const words =
+    draft && !blendWords.some((w) => w.toLowerCase() === draft.toLowerCase())
+      ? [...blendWords, draft]
+      : blendWords;
+
+  const addWord = () => {
+    if (!draft) return;
+    setBlendWords(words);
+    setWordDraft("");
+  };
+
+  const extras = [
+    ...blendPins.map((p) => ({ imageId: p.id, label: p.filename })),
+    ...words.map((w) => ({ text: w, label: `"${w}"` })),
+  ];
+  const canBlend = extras.length > 0;
 
   return (
     <aside className="fixed top-20 right-4 bottom-4 z-30 flex w-84 flex-col overflow-hidden rounded-3xl border border-[#ead9cf] bg-white/95 shadow-xl backdrop-blur-md">
@@ -107,7 +125,8 @@ export function InspectorDrawer({
             <button
               type="button"
               onClick={() => {
-                setTextB("");
+                setBlendWords([]);
+                setWordDraft("");
                 setAlpha(0.5);
                 onResetBlend();
               }}
@@ -117,71 +136,84 @@ export function InspectorDrawer({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#f3e6df] p-1 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => {
-                setBlendMode("text");
-                onClearBlendB();
+          <p className="text-[11px] text-[#8a756f]">
+            Add any mix of images and vibe words to blend with this image.
+          </p>
+
+          {(blendPins.length > 0 || blendWords.length > 0) && (
+            <div className="flex flex-wrap gap-1.5">
+              {blendPins.map((p) => (
+                <span
+                  key={`img-${p.id}`}
+                  className="flex items-center gap-1.5 rounded-full border border-[#bfe3f0] bg-white py-0.5 pr-1.5 pl-0.5 text-[11px] font-semibold text-[#3a2e2b]"
+                >
+                  <img src={p.thumb_url} alt={p.filename} className="h-6 w-6 rounded-full object-cover" />
+                  <span className="max-w-[110px] truncate">{p.filename}</span>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveBlendPin(p.id)}
+                    className="rounded-full p-0.5 text-[#7d6963] hover:bg-[#f9ece6]"
+                    title={`Remove ${p.filename}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+              {blendWords.map((w) => (
+                <span
+                  key={`word-${w}`}
+                  className="flex items-center gap-1 rounded-full border border-[#f6c6d4] bg-white py-1 pr-1.5 pl-2.5 text-[11px] font-semibold text-[#3a2e2b]"
+                >
+                  "{w}"
+                  <button
+                    type="button"
+                    onClick={() => setBlendWords((prev) => prev.filter((x) => x !== w))}
+                    className="rounded-full p-0.5 text-[#7d6963] hover:bg-[#f9ece6]"
+                    title={`Remove "${w}"`}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="flex gap-1.5">
+            <input
+              type="text"
+              value={wordDraft}
+              onChange={(e) => setWordDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addWord();
+                }
               }}
-              className={`rounded-lg py-1.5 transition ${
-                blendMode === "text" ? "bg-white text-[#3a2e2b] shadow-xs" : "text-[#7d6963]"
-              }`}
-            >
-              + Vibe Word
-            </button>
+              placeholder='Add a vibe word, e.g. "cozy night"'
+              className="min-w-0 flex-1 rounded-xl border border-[#e6d5cc] bg-white px-3 py-2 text-sm outline-none focus:border-[#ff7e9d]"
+            />
             <button
               type="button"
-              onClick={() => setBlendMode("image")}
-              className={`rounded-lg py-1.5 transition ${
-                blendMode === "image" ? "bg-white text-[#3a2e2b] shadow-xs" : "text-[#7d6963]"
-              }`}
+              onClick={addWord}
+              disabled={!draft}
+              className="flex items-center gap-1 rounded-xl bg-[#3a2e2b] px-3 text-xs font-semibold text-white transition hover:bg-[#52413d] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              + 2nd Image
+              <Plus className="h-3.5 w-3.5" />
+              Add
             </button>
           </div>
 
-          {blendMode === "text" ? (
-            <input
-              type="text"
-              value={textB}
-              onChange={(e) => setTextB(e.target.value)}
-              placeholder='e.g. "pastel cafe" or "cozy night"'
-              className="w-full rounded-xl border border-[#e6d5cc] bg-white px-3 py-2 text-sm outline-none focus:border-[#ff7e9d]"
-            />
-          ) : blendPinB ? (
-            <div className="flex items-center justify-between rounded-xl border border-[#bfe3f0] bg-white p-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <img
-                  src={blendPinB.thumb_url}
-                  alt={blendPinB.filename}
-                  className="h-10 w-10 rounded-lg object-cover"
-                />
-                <span className="truncate text-xs font-semibold text-[#3a2e2b]">
-                  {blendPinB.filename}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={onClearBlendB}
-                className="rounded-full p-1 text-[#7d6963] hover:bg-[#f9ece6]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onStartPickBlendB}
-              className={`w-full rounded-xl border border-dashed px-3 py-2 text-xs font-semibold transition ${
-                pickingBlendB
-                  ? "border-[#ff7e9d] bg-[#fff0f4] text-[#d94d70]"
-                  : "border-[#d8c3b8] bg-white text-[#6b5853] hover:border-[#ff7e9d]"
-              }`}
-            >
-              {pickingBlendB ? "Click any image on the map..." : "Pick 2nd image on map"}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onStartPickBlendB}
+            className={`w-full rounded-xl border border-dashed px-3 py-2 text-xs font-semibold transition ${
+              pickingBlendB
+                ? "border-[#ff7e9d] bg-[#fff0f4] text-[#d94d70]"
+                : "border-[#d8c3b8] bg-white text-[#6b5853] hover:border-[#ff7e9d]"
+            }`}
+          >
+            {pickingBlendB ? "Click any image on the map..." : "+ Add image from map"}
+          </button>
 
           <div>
             <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-[#7d6963]">
@@ -189,9 +221,11 @@ export function InspectorDrawer({
                 A: {pin.filename} ({Math.round((1 - alpha) * 100)}%)
               </span>
               <span className="truncate text-[#358eb0]">
-                {blendMode === "text"
-                  ? `"${textB.trim() || "Vibe word"}"`
-                  : `B: ${blendPinB ? blendPinB.filename : "2nd image"}`}{" "}
+                {extras.length === 0
+                  ? "Added vibes"
+                  : extras.length === 1
+                    ? extras[0].label
+                    : `${extras.length} added vibes`}{" "}
                 ({Math.round(alpha * 100)}%)
               </span>
             </div>
@@ -209,13 +243,7 @@ export function InspectorDrawer({
           <button
             type="button"
             disabled={!canBlend}
-            onClick={() =>
-              onRunBlend(
-                blendMode === "image"
-                  ? { imageBId: blendPinB?.id, alpha }
-                  : { textB: textB.trim(), alpha },
-              )
-            }
+            onClick={() => onRunBlend({ extras, alpha })}
             className="w-full rounded-xl bg-[#ff7e9d] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#f26588] disabled:cursor-not-allowed disabled:opacity-45"
           >
             Blend Vibes

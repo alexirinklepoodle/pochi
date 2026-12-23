@@ -105,8 +105,13 @@ def create_app(engine: PochiEngine | None = None) -> FastAPI:
                 image_a_id=req.image_a_id,
                 alpha=req.alpha,
                 image_b_id=req.image_b_id,
-                text_b=req.text_b,
+                                text_b=req.text_b,
                 k=req.k,
+                extras=(
+                    [{"image_id": item.image_id, "text": item.text} for item in req.extras]
+                    if req.extras
+                    else None
+                ),
             )
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc

@@ -87,6 +87,28 @@ def test_full_api_flow(tmp_path: Path) -> None:
     bad_blend = client.post("/api/search/blend", json={"image_a_id": by_name["red.png"]})
     assert bad_blend.status_code == 400
 
+    # Multi-input blend: a second image plus a vibe word together
+    multi = client.post(
+        "/api/search/blend",
+        json={
+            "image_a_id": by_name["red.png"],
+            "extras": [{"image_id": by_name["blue.png"]}, {"text": "blue"}],
+            "alpha": 0.5,
+        },
+    )
+    assert multi.status_code == 200
+    assert multi.json()["results"][0]["pin"]["filename"] == "purple.png"
+
+    # An extra that is both an image and a word is invalid
+    bad_extra = client.post(
+        "/api/search/blend",
+        json={
+            "image_a_id": by_name["red.png"],
+            "extras": [{"image_id": by_name["blue.png"], "text": "blue"}],
+        },
+    )
+    assert bad_extra.status_code == 400
+
     # Color search + invalid hex
     color_res = client.get("/api/search/color", params={"hex": "#1414F0", "k": 2})
     assert color_res.status_code == 200

@@ -29,7 +29,7 @@ export default function App() {
   const [topHits, setTopHits] = useState<SearchHit[]>([]);
 
   const [selectedPin, setSelectedPin] = useState<PinItem | null>(null);
-  const [blendPinB, setBlendPinB] = useState<PinItem | null>(null);
+  const [blendPins, setBlendPins] = useState<PinItem[]>([]);
   const [pickingBlendB, setPickingBlendB] = useState(false);
 
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
@@ -140,8 +140,7 @@ export default function App() {
   };
 
   const handleBlendSearch = async (params: {
-    imageBId?: number;
-    textB?: string;
+    extras: { imageId?: number; text?: string; label: string }[];
     alpha: number;
   }) => {
     if (!selectedPin) return;
@@ -149,13 +148,14 @@ export default function App() {
       setBusy(true);
       const res = await searchBlend({
         image_a_id: selectedPin.id,
-        image_b_id: params.imageBId,
-        text_b: params.textB,
+        extras: params.extras.map((extra) =>
+          extra.imageId !== undefined ? { image_id: extra.imageId } : { text: extra.text },
+        ),
         alpha: params.alpha,
       });
-      const label = params.textB
-        ? `Blend: ${selectedPin.filename} + "${params.textB}"`
-        : `Blend: ${selectedPin.filename} + ${blendPinB?.filename ?? "Image B"}`;
+      const label = `Blend: ${selectedPin.filename} + ${params.extras
+        .map((extra) => extra.label)
+        .join(" + ")}`;
       applyHits(label, res.results);
     } catch (err) {
       showNotice("err", err instanceof Error ? err.message : "Vibe blend failed");
@@ -166,10 +166,11 @@ export default function App() {
 
   const handleSelectPin = (pin: PinItem) => {
     if (pickingBlendB && selectedPin && pin.id !== selectedPin.id) {
-      setBlendPinB(pin);
+      setBlendPins((prev) => (prev.some((p) => p.id === pin.id) ? prev : [...prev, pin]));
       setPickingBlendB(false);
       return;
     }
+    if (selectedPin && pin.id !== selectedPin.id) setBlendPins([]);
     setSelectedPin(pin);
     setPickingBlendB(false);
   };
@@ -345,7 +346,7 @@ export default function App() {
           pins={pins}
           scoreMap={scoreMap}
           selectedPinId={selectedPin?.id ?? null}
-          blendPinBId={blendPinB?.id ?? null}
+          blendPinBIds={blendPins.map((p) => p.id)}
           pickingBlendB={pickingBlendB}
           onSelectPin={handleSelectPin}
         />
@@ -383,20 +384,21 @@ export default function App() {
       {/* Right-side inspector drawer */}
       {selectedPin && (
         <InspectorDrawer
+          key={selectedPin.id}
           pin={selectedPin}
-          blendPinB={blendPinB}
+          blendPins={blendPins}
           pickingBlendB={pickingBlendB}
           onClose={() => {
             setSelectedPin(null);
-            setBlendPinB(null);
+            setBlendPins([]);
             setPickingBlendB(false);
           }}
           onSearchSimilar={(p) => void handleSimilarSearch(p)}
           onSearchColor={(hex) => void handleColorSearch(hex)}
           onStartPickBlendB={() => setPickingBlendB(true)}
-          onClearBlendB={() => setBlendPinB(null)}
+          onRemoveBlendPin={(id) => setBlendPins((prev) => prev.filter((p) => p.id !== id))}
           onResetBlend={() => {
-            setBlendPinB(null);
+            setBlendPins([]);
             setPickingBlendB(false);
             clearSearch();
           }}

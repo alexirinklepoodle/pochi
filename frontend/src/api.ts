@@ -76,10 +76,16 @@ export function searchImage(imageId: number, k = 24): Promise<SearchResponse> {
   });
 }
 
+export interface BlendExtra {
+  image_id?: number;
+  text?: string;
+}
+
 export function searchBlend(params: {
   image_a_id: number;
   image_b_id?: number;
   text_b?: string;
+  extras?: BlendExtra[];
   alpha: number;
   k?: number;
 }): Promise<SearchResponse> {

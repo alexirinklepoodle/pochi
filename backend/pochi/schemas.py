@@ -52,9 +52,15 @@ class ImageSearchRequest(BaseModel):
     k: int = Field(default=20, ge=1, le=200)
 
 
+class BlendIngredient(BaseModel):
+    image_id: int | None = Field(default=None, ge=1)
+    text: str | None = None
+
+
 class BlendSearchRequest(BaseModel):
     image_a_id: int = Field(ge=1)
     image_b_id: int | None = Field(default=None, ge=1)
     text_b: str | None = None
     alpha: float = Field(default=0.5, ge=0.0, le=1.0)
     k: int = Field(default=20, ge=1, le=200)
+    extras: list[BlendIngredient] | None = None
