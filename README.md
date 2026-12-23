@@ -1,6 +1,6 @@
 # Pochi
 
-Pochi is a free, open-source, local-first visual vibe explorer. Point it at any image folder already on your computer and it lays the images out on a 2D map clustered by visual mood. You can search by text, find similar images, filter by dominant color, or blend two vibes with a slider. Everything runs offline, with no API keys and no uploads.
+Pochi is a free, open-source, local-first visual vibe explorer. Point it at any image folder already on your computer and it lays the images out on a 2D map clustered by visual mood. You can search by text, find similar images, filter by dominant color, or blend an image with any mix of other images and vibe words using a slider. Everything runs offline, with no API keys and no uploads.
 
 [![CI](https://github.com/alexirinklepoodle/pochi/actions/workflows/ci.yml/badge.svg)](https://github.com/alexirinklepoodle/pochi/actions/workflows/ci.yml)
 
@@ -11,7 +11,7 @@ Pochi is a free, open-source, local-first visual vibe explorer. Point it at any 
 - Indexes an existing local folder in place and caches results by SHA-256, so re-indexing skips unchanged images.
 - Embeds images and text with [SigLIP](https://huggingface.co/google/siglip-base-patch16-224) and searches them with FAISS.
 - Projects images onto a 2D vibe map with UMAP, falling back to PCA for small folders.
-- Searches by text, by similar image, by dominant color, or by blending one image with a second image or a vibe word.
+- Searches by text, by similar image, by dominant color, or by blending one image with any mix of other images and vibe words.
 - Extracts the top 5 dominant colors from each image.
 
 ## Run with Docker
